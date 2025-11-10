@@ -1,0 +1,220 @@
+import 'package:flutter/material.dart';
+
+void main() {
+  runApp(const MyApp());
+}
+
+/// Meditation App with Form (Exercise 4: Interactivity & Input)
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Meditation App',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+        useMaterial3: true,
+      ),
+      home: const HomePage(),
+    );
+  }
+}
+
+/// Meditation session model
+class MeditationSession {
+  final String title;
+  final String instructor;
+
+  const MeditationSession({required this.title, required this.instructor});
+}
+
+/// Home Page with list of meditation sessions
+class HomePage extends StatelessWidget {
+  const HomePage({super.key});
+
+  final List<MeditationSession> sessions = const [
+    MeditationSession(title: "Mindfulness Basics", instructor: "Emma Brown"),
+    MeditationSession(title: "Deep Breathing Techniques", instructor: "James Lee"),
+    MeditationSession(title: "Guided Body Scan", instructor: "Sophia Adams"),
+    MeditationSession(title: "Evening Relaxation", instructor: "Daniel Green"),
+    MeditationSession(title: "Stress Relief Meditation", instructor: "Lily Turner"),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Meditation App"),
+        backgroundColor: scheme.primary,
+        foregroundColor: Colors.white,
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              "Available Meditation Sessions",
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: ListView.builder(
+                itemCount: sessions.length,
+                itemBuilder: (context, index) {
+                  final session = sessions[index];
+                  return Card(
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                    child: ListTile(
+                      leading: const Icon(Icons.self_improvement, color: Colors.deepPurple),
+                      title: Text(session.title),
+                      subtitle: Text("Instructor: ${session.instructor}"),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 12),
+            Center(
+              child: FilledButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => MeditationEnquiryForm(sessions: sessions)),
+                  );
+                },
+                icon: const Icon(Icons.spa),
+                label: const Text("Enroll / Enquiry Form"),
+              ),
+            )
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// StatefulWidget: Meditation Enquiry Form
+class MeditationEnquiryForm extends StatefulWidget {
+  final List<MeditationSession> sessions;
+  const MeditationEnquiryForm({super.key, required this.sessions});
+
+  @override
+  State<MeditationEnquiryForm> createState() => _MeditationEnquiryFormState();
+}
+
+class _MeditationEnquiryFormState extends State<MeditationEnquiryForm> {
+  final _formKey = GlobalKey<FormState>();
+
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+
+  String? _selectedSession;
+  String _confirmationMessage = "";
+
+  void _submitForm() {
+    if (_formKey.currentState!.validate()) {
+      setState(() {
+        _confirmationMessage =
+            "Thank you, ${_nameController.text}!\nYou enrolled for '$_selectedSession' meditation session.";
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Form submitted for $_selectedSession")),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Meditation Enquiry Form"),
+        backgroundColor: scheme.primary,
+        foregroundColor: Colors.white,
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            children: [
+              TextFormField(
+                controller: _nameController,
+                decoration: const InputDecoration(
+                  labelText: "Full Name",
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) =>
+                    (value == null || value.isEmpty) ? "Enter your name" : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _emailController,
+                decoration: const InputDecoration(
+                  labelText: "Email Address",
+                  border: OutlineInputBorder(),
+                ),
+                keyboardType: TextInputType.emailAddress,
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return "Enter your email";
+                  }
+                  if (!value.contains("@")) {
+                    return "Enter a valid email";
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                decoration: const InputDecoration(
+                  labelText: "Select Meditation Session",
+                  border: OutlineInputBorder(),
+                ),
+                items: widget.sessions
+                    .map((session) => DropdownMenuItem(
+                          value: session.title,
+                          child: Text(session.title),
+                        ))
+                    .toList(),
+                onChanged: (value) {
+                  setState(() {
+                    _selectedSession = value;
+                  });
+                },
+                validator: (value) =>
+                    value == null ? "Please select a session" : null,
+              ),
+              const SizedBox(height: 20),
+              FilledButton(
+                onPressed: _submitForm,
+                child: const Text("Submit"),
+              ),
+              const SizedBox(height: 20),
+              if (_confirmationMessage.isNotEmpty)
+                Center(
+                  child: Text(
+                    _confirmationMessage,
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: scheme.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
